@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkForge — Pro Link, UTM &amp; QR Generator</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-base: #090b10;
+      --bg-surface: #111520;
+      --bg-surface-2: #171d2c;
+      --bg-input: #0c0f18;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-focus: rgba(99, 102, 241, 0.65);
+      --text-primary: #f4f6fb;
+      --text-secondary: #98a2b8;
+      --text-muted: #647089;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(99, 102, 241, 0.22);
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(99, 102, 241, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 4%, rgba(6, 182, 212, 0.13), transparent 36%),
+        var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px 16px 56px;
+    }
+
+    .app-container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       HEADER
+       ========================================================================== */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      background: rgba(17, 21, 32, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 6px 20px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       BUTTONS & INPUTS
+       ========================================================================== */
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: #20283d;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    button.btn-primary:hover {
+      background: linear-gradient(135deg, #7275f5, #5b52ee);
+    }
+
+    button.btn-danger {
+      color: #fca5a5;
+    }
+
+    button.btn-danger:hover {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    button.btn-sm {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT GRID
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(17, 21, 32, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-ok {
+      color: var(--ok);
+      background: var(--ok-bg);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .badge-err {
+      color: #fca5a5;
+      background: var(--err-bg);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       PARSE URL DRAWER
+       ========================================================================== */
+    .parse-box {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .parse-box.open {
+      display: flex;
+    }
+
+    .parse-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .parse-row {
+        flex-direction: column;
+      }
+    }
+
+    /* ==========================================================================
+       DYNAMIC QUERY PARAMETER LIST
+       ========================================================================== */
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .param-row {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      transition: opacity 140ms ease;
+    }
+
+    .param-row.disabled {
+      opacity: 0.48;
+    }
+
+    .param-check {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .param-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .param-empty {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 14px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .bulk-query-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .param-row {
+        grid-template-columns: auto 1fr;
+      }
+      .param-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+      .bulk-query-row {
+        flex-direction: column;
+      }
+    }
+
+    /* ==========================================================================
+       UTM CAMPAIGN SECTION
+       ========================================================================== */
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-pill {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      color: #c7d2fe;
+    }
+
+    .preset-pill:hover {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: rgba(99, 102, 241, 0.5);
+    }
+
+    .utm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .utm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       OUTPUT & EXPORT PANEL
+       ========================================================================== */
+    .url-preview-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      word-break: break-all;
+      min-height: 68px;
+      margin-bottom: 12px;
+    }
+
+    .url-part-proto { color: #94a3b8; }
+    .url-part-host { color: #38bdf8; font-weight: 600; }
+    .url-part-path { color: #f4f6fb; }
+    .url-part-query { color: #34d399; }
+    .url-part-hash { color: #f472b6; }
+
+    .output-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .char-counter {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .export-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .export-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .export-snippet {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      word-break: break-all;
+      min-height: 44px;
+      margin-bottom: 10px;
+    }
+
+    /* ==========================================================================
+       QR CODE GENERATOR
+       ========================================================================== */
+    .qr-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .qr-canvas-wrap {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    #qrCanvas {
+      display: block;
+      width: 148px;
+      height: 148px;
+      image-rendering: pixelated;
+    }
+
+    .qr-meta {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .qr-meta p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       LINK HISTORY
+       ========================================================================== */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .history-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .history-url {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-2);
+      word-break: break-all;
+    }
+
+    .history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 999;
+      background: #1e2538;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Application Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">LF</div>
+        <div>
+          <h1>LinkForge</h1>
+          <p>Clean URL Builder, UTM Campaign Tagger &amp; Offline QR Studio</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="toggleParseBtn">Parse Existing URL</button>
+        <button type="button" id="sampleUrlBtn">Load Sample</button>
+        <button type="button" id="resetBuilderBtn" class="btn-danger">Reset</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT COLUMN: BUILDER, PARAMETERS & UTM -->
+      <div class="column">
+        <!-- Core URL Builder Card -->
+        <section class="card" aria-labelledby="builderHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="builderHeading">Core Link Builder</h2>
+              <p class="card-subtitle">Automatic HTTPS normalization with real-time syntax validation</p>
+            </div>
+            <span class="badge badge-ok" id="validationBadge">Valid URL</span>
+          </div>
+
+          <!-- Collapsible Existing URL Parser -->
+          <div class="parse-box" id="parseDrawer">
+            <div class="field-label">
+              <span>Paste any full URL to split into parts, query params &amp; UTM fields</span>
+            </div>
+            <div class="parse-row">
+              <input
+                type="text"
+                id="parseInput"
+                placeholder="https://example.com/launch?utm_source=twitter&ref=hero#pricing"
+              />
+              <button type="button" id="applyParseBtn" class="btn-primary">Parse &amp; Load</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="baseUrlInput">
+              <span>Destination URL</span>
+              <span style="font-weight:400;color:var(--text-muted);">Protocol defaults to https://</span>
+            </label>
+            <input
+              type="text"
+              id="baseUrlInput"
+              value="https://example.com/product"
+              placeholder="example.com/product or https://example.com"
+            />
+          </div>
+
+          <div class="two-col">
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="hashInput">Hash / Anchor Fragment</label>
+              <input type="text" id="hashInput" placeholder="pricing (optional #)" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="linkLabelInput">Link Title / Label (for Markdown &amp; History)</label>
+              <input type="text" id="linkLabelInput" placeholder="Product Launch Page" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Dynamic Query Parameter Builder Card -->
+        <section class="card" aria-labelledby="paramsHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="paramsHeading">Query Parameters</h2>
+              <p class="card-subtitle">Toggle, reorder, edit, or bulk-import custom URL parameters</p>
+            </div>
+            <button type="button" id="addParamBtn" class="btn-sm">+ Add Parameter</button>
+          </div>
+
+          <div class="param-list" id="paramList"></div>
+
+          <div class="bulk-query-row">
+            <input
+              type="text"
+              id="bulkQueryInput"
+              placeholder="Paste query string (e.g. ?ref=nav&coupon=SAVE20&dark=1)"
+            />
+            <button type="button" id="importQueryBtn">Append Params</button>
+          </div>
+        </section>
+
+        <!-- UTM Campaign Tagging Card -->
+        <section class="card" aria-labelledby="utmHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="utmHeading">UTM Campaign Builder</h2>
+              <p class="card-subtitle">One-click channel presets synced directly to your link</p>
+            </div>
+            <button type="button" id="clearUtmBtn" class="btn-sm">Clear UTMs</button>
+          </div>
+
+          <div class="preset-pills" id="utmPresets">
+            <button type="button" class="preset-pill" data-preset="twitter">Twitter / X</button>
+            <button type="button" class="preset-pill" data-preset="youtube">YouTube</button>
+            <button type="button" class="preset-pill" data-preset="discord">Discord</button>
+            <button type="button" class="preset-pill" data-preset="newsletter">Newsletter</button>
+            <button type="button" class="preset-pill" data-preset="qr">QR Print</button>
+          </div>
+
+          <div class="utm-grid">
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="utmSource">utm_source</label>
+              <input type="text" id="utmSource" placeholder="e.g. twitter, newsletter" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="utmMedium">utm_medium</label>
+              <input type="text" id="utmMedium" placeholder="e.g. social, email, qr" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="utmCampaign">utm_campaign</label>
+              <input type="text" id="utmCampaign" placeholder="e.g. spring_launch" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="utmTerm">utm_term</label>
+              <input type="text" id="utmTerm" placeholder="e.g. developer_tools" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;grid-column:1 / -1;">
+              <label class="field-label" for="utmContent">utm_content</label>
+              <input type="text" id="utmContent" placeholder="e.g. header_cta_button" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE OUTPUT, QR STUDIO & HISTORY -->
+      <div class="column">
+        <!-- Live Output & Multi-Format Export Card -->
+        <section class="card" aria-labelledby="outputHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="outputHeading">Generated Output</h2>
+              <p class="card-subtitle">Color-coded URL parts &amp; instant developer export formats</p>
+            </div>
+            <span class="char-counter" id="charCounter">0 chars</span>
+          </div>
+
+          <div class="url-preview-box" id="urlPreviewBox" aria-live="polite"></div>
+
+          <div class="output-toolbar">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" id="copyMainUrlBtn" class="btn-primary">Copy URL</button>
+              <button type="button" id="saveHistoryBtn">Save to History</button>
+              <button type="button" id="openNewTabBtn">Open Link</button>
+            </div>
+          </div>
+
+          <div class="field-label" style="margin-bottom:8px;">
+            <span>Alternative Formats</span>
+          </div>
+          <div class="export-tabs" id="exportTabs">
+            <button type="button" class="export-tab active btn-sm" data-format="html">HTML &lt;a&gt;</button>
+            <button type="button" class="export-tab btn-sm" data-format="markdown">Markdown</button>
+            <button type="button" class="export-tab btn-sm" data-format="encoded">URL Encoded</button>
+            <button type="button" class="export-tab btn-sm" data-format="base64">Base64</button>
+          </div>
+          <div class="export-snippet" id="exportSnippet"></div>
+          <button type="button" id="copyFormatBtn" class="btn-sm">Copy Format</button>
+        </section>
+
+        <!-- Offline QR Code Generator Card -->
+        <section class="card" aria-labelledby="qrHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="qrHeading">QR Code Studio</h2>
+              <p class="card-subtitle">100% offline pure-JS QR matrix generator</p>
+            </div>
+            <button type="button" id="downloadQrBtn" class="btn-sm">Download QR PNG</button>
+          </div>
+
+          <div class="qr-container">
+            <div class="qr-canvas-wrap">
+              <canvas id="qrCanvas" width="220" height="220" aria-label="Generated QR Code"></canvas>
+            </div>
+            <div class="qr-meta">
+              <p>
+                Updates automatically as you edit your link, parameters, or UTM campaign tags.
+                High-contrast quiet zone ensures instant mobile camera scanning.
+              </p>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <label for="qrColorSelect" style="font-size:0.8rem;color:var(--text-secondary);">Ink:</label>
+                <select id="qrColorSelect" style="padding:5px 9px;font-size:0.82rem;width:auto;">
+                  <option value="#090b10">Obsidian Black</option>
+                  <option value="#312e81">Indigo Deep</option>
+                  <option value="#0f766e">Teal Slate</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LocalStorage Link History Card -->
+        <section class="card" aria-labelledby="historyHeading">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="historyHeading">Recent Links</h2>
+              <p class="card-subtitle">Saved locally in your browser</p>
+            </div>
+            <button type="button" id="clearHistoryBtn" class="btn-sm btn-danger">Clear History</button>
+          </div>
+
+          <div class="history-list" id="historyList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ========================================================================
+         LIGHTWEIGHT PURE-JS QR CODE ENCODER (BYTE MODE, VERSION 1-10, ECC L)
+         Zero external dependencies; renders crisp matrix onto HTML5 Canvas.
+         ======================================================================== */
+      const MiniQR = (() => {
+        // Reed-Solomon GF(256) math tables
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGeneratorPoly(deg) {
+          let poly = new Uint8Array([1]);
+          for (let i = 0; i < deg; i++) {
+            const next = new Uint8Array(poly.length + 1);
+            const factor = EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsRemainder(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const res = new Uint8Array(ecLen);
+          for (let i = 0; i < data.length; i++) {
+            const factor = data[i] ^ res[0];
+            res.copyWithin(0, 1);
+            res[ecLen - 1] = 0;
+            for (let j = 0; j < ecLen; j++) {
+              res[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+          return res;
+        }
+
+        // Version specs for Error Correction Level L: [totalCodewords, ecPerBlock, blocksG1, dataG1, blocksG2, dataG2]
+        const VERSION_SPECS = [
+          null,
+          [26, 7, 1, 19, 0, 0],     // V1 (21x21)
+          [44, 10, 1, 34, 0, 0],    // V2 (25x25)
+          [70, 15, 1, 55, 0, 0],    // V3 (29x29)
+          [100, 20, 1, 80, 0, 0],   // V4 (33x33)
+          [134, 26, 1, 108, 0, 0],  // V5 (37x37)
+          [172, 18, 2, 68, 0, 0],   // V6 (41x41)
+          [196, 20, 2, 78, 0, 0],   // V7 (45x45)
+          [242, 24, 2, 97, 0, 0],   // V8 (49x49)
+          [292, 30, 2, 116, 0, 0],  // V9 (53x53)
+          [346, 18, 2, 68, 2, 69]   // V10 (57x57)
+        ];
+
+        const ALIGN_POS = [
+          null,
+          [],
+          [6, 18],
+          [6, 22],
+          [6, 26],
+          [6, 30],
+          [6, 34],
+          [6, 22, 38],
+          [6, 24, 42],
+          [6, 26, 46],
+          [6, 28, 50]
+        ];
+
+        function chooseVersion(byteLen) {
+          for (let v = 1; v <= 10; v++) {
+            const spec = VERSION_SPECS[v];
+            const dataCap = spec[2] * spec[3] + spec[4] * spec[5];
+            const headerBits = v <= 9 ? 12 : 20;
+            const usableBytes = Math.floor((dataCap * 8 - headerBits) / 8);
+            if (byteLen <= usableBytes) return v;
+          }
+          return 10;
+        }
+
+        function encodeCodewords(bytes, version) {
+          const spec = VERSION_SPECS[version];
+          const dataCap = spec[2] * spec[3] + spec[4] * spec[5];
+          const maxBytes = dataCap - (version <= 9 ? 2 : 3);
+          const payload = bytes.slice(0, Math.max(0, maxBytes));
+
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+          };
+
+          // Byte mode indicator (0100) + length
+          pushBits(0b0100, 4);
+          pushBits(payload.length, version <= 9 ? 8 : 16);
+          for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+
+          // Terminator + byte alignment
+          const capBits = dataCap * 8;
+          pushBits(0, Math.min(4, capBits - bits.length));
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const dataWords = new Uint8Array(dataCap);
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            dataWords[i >> 3] = b;
+          }
+
+          const pads = [0xec, 0x11];
+          for (let i = bits.length >> 3, p = 0; i < dataCap; i++, p ^= 1) {
+            dataWords[i] = pads[p];
+          }
+
+          // Split into RS blocks and interleave
+          const ecLen = spec[1];
+          const blocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+
+          for (let b = 0; b < spec[2]; b++) {
+            const slice = dataWords.slice(offset, offset + spec[3]);
+            offset += spec[3];
+            blocks.push(slice);
+            ecBlocks.push(rsRemainder(slice, ecLen));
+          }
+          for (let b = 0; b < spec[4]; b++) {
+            const slice = dataWords.slice(offset, offset + spec[5]);
+            offset += spec[5];
+            blocks.push(slice);
+            ecBlocks.push(rsRemainder(slice, ecLen));
+          }
+
+          const out = [];
+          const maxDataLen = Math.max(spec[3], spec[5]);
+          for (let i = 0; i < maxDataLen; i++) {
+            for (let b = 0; b < blocks.length; b++) {
+              if (i < blocks[b].length) out.push(blocks[b][i]);
+            }
+          }
+          for (let i = 0; i < ecLen; i++) {
+            for (let b = 0; b < ecBlocks.length; b++) {
+              out.push(ecBlocks[b][i]);
+            }
+          }
+          return new Uint8Array(out);
+        }
+
+        function buildMatrix(text) {
+          const bytes = new TextEncoder().encode(text || "https://example.com");
+          const version = chooseVersion(bytes.length);
+          const size = version * 4 + 17;
+          const modules = Array.from({ length: size }, () => new Uint8Array(size));
+          const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+          const setFunc = (r, c, dark) => {
+            if (r >= 0 && r < size && c >= 0 && c < size) {
+              modules[r][c] = dark ? 1 : 0;
+              isFunc[r][c] = 1;
+            }
+          };
+
+          // Finder patterns + separators
+          const placeFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const inInner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                setFunc(r0 + dr, c0 + dc, inOuter && (onBorder || inInner));
+              }
+            }
+          };
+          placeFinder(0, 0);
+          placeFinder(0, size - 7);
+          placeFinder(size - 7, 0);
+
+          // Alignment patterns
+          const centers = ALIGN_POS[version];
+          for (let i = 0; i < centers.length; i++) {
+            for (let j = 0; j < centers.length; j++) {
+              const r = centers[i];
+              const c = centers[j];
+              if (isFunc[r][c]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                  setFunc(r + dr, c + dc, dark);
+                }
+              }
+            }
+          }
+
+          // Timing patterns
+          for (let i = 8; i < size - 8; i++) {
+            setFunc(6, i, i % 2 === 0);
+            setFunc(i, 6, i % 2 === 0);
+          }
+
+          // Reserve format info + dark module
+          for (let i = 0; i < 9; i++) {
+            if (i !== 6) {
+              setFunc(8, i, 0);
+              setFunc(i, 8, 0);
+            }
+          }
+          for (let i = 0; i < 8; i++) {
+            setFunc(8, size - 1 - i, 0);
+            setFunc(size - 1 - i, 8, 0);
+          }
+          setFunc(size - 8, 8, 1);
+
+          // Version info for v >= 7
+          if (version >= 7) {
+            let rem = version;
+            for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+            const vBits = (version << 12) | rem;
+            for (let i = 0; i < 18; i++) {
+              const bit = ((vBits >>> i) & 1) === 1;
+              const a = size - 11 + (i % 3);
+              const b = Math.floor(i / 3);
+              setFunc(a, b, bit);
+              setFunc(b, a, bit);
+            }
+          }
+
+          // Zigzag data placement with mask pattern 0 ((r + c) % 2 === 0)
+          const codewords = encodeCodewords(bytes, version);
+          let bitIdx = 0;
+          const totalBits = codewords.length * 8;
+          let upward = true;
+
+          for (let right = size - 1; right >= 1; right -= 2) {
+            if (right === 6) right = 5;
+            for (let step = 0; step < size; step++) {
+              const r = upward ? size - 1 - step : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = right - dx;
+                if (!isFunc[r][c]) {
+                  let bit = 0;
+                  if (bitIdx < totalBits) {
+                    bit = (codewords[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+                    bitIdx++;
+                  }
+                  const mask = ((r + c) & 1) === 0 ? 1 : 0;
+                  modules[r][c] = bit ^ mask;
+                }
+              }
+            }
+            upward = !upward;
+          }
+
+          // Format bits for ECC Level L (01) + Mask 0 (000) -> 15-bit BCH: 0x77c4
+          const fmt = 0x77c4;
+          for (let i = 0; i <= 5; i++) setFunc(8, i, ((fmt >>> i) & 1) === 1);
+          setFunc(8, 7, ((fmt >>> 6) & 1) === 1);
+          setFunc(8, 8, ((fmt >>> 7) & 1) === 1);
+          setFunc(7, 8, ((fmt >>> 8) & 1) === 1);
+          for (let i = 9; i < 15; i++) setFunc(14 - i, 8, ((fmt >>> i) & 1) === 1);
+
+          for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, ((fmt >>> i) & 1) === 1);
+          for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, ((fmt >>> i) & 1) === 1);
+
+          return { size, modules };
+        }
+
+        function renderToCanvas(canvas, text, darkColor = "#090b10") {
+          const { size, modules } = buildMatrix(text);
+          const quiet = 4;
+          const total = size + quiet * 2;
+          const pxSize = 220;
+          canvas.width = pxSize;
+          canvas.height = pxSize;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, pxSize, pxSize);
+
+          const cell = pxSize / total;
+          ctx.fillStyle = darkColor;
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (modules[r][c]) {
+                ctx.fillRect(
+                  Math.floor((c + quiet) * cell),
+                  Math.floor((r + quiet) * cell),
+                  Math.ceil(cell),
+                  Math.ceil(cell)
+                );
+              }
+            }
+          }
+        }
+
+        return { renderToCanvas };
+      })();
+
+      /* ========================================================================
+         APPLICATION STATE & DOM REFERENCES
+         ======================================================================== */
+      const STORAGE_KEY = "linkforge_history_v1";
+
+      const UTM_PRESETS = {
+        twitter: { source: "twitter", medium: "social", campaign: "social_share", term: "", content: "post_link" },
+        youtube: { source: "youtube", medium: "video", campaign: "video_desc", term: "", content: "pinned_comment" },
+        discord: { source: "discord", medium: "community", campaign: "server_announcement", term: "", content: "embed_cta" },
+        newsletter: { source: "newsletter", medium: "email", campaign: "weekly_digest", term: "", content: "primary_button" },
+        qr: { source: "print_qr", medium: "qr", campaign: "offline_promo", term: "", content: "flyer_scan" }
+      };
+
+      const state = {
+        params: [
+          { id: "p1", key: "ref", value: "linkforge", enabled: true }
+        ],
+        activeFormat: "html",
+        currentUrl: "https://example.com/product?ref=linkforge",
+        isValid: true,
+        history: []
+      };
+
+      const el = {
+        toggleParseBtn: document.getElementById("toggleParseBtn"),
+        parseDrawer: document.getElementById("parseDrawer"),
+        parseInput: document.getElementById("parseInput"),
+        applyParseBtn: document.getElementById("applyParseBtn"),
+        sampleUrlBtn: document.getElementById("sampleUrlBtn"),
+        resetBuilderBtn: document.getElementById("resetBuilderBtn"),
+        validationBadge: document.getElementById("validationBadge"),
+        baseUrlInput: document.getElementById("baseUrlInput"),
+        hashInput: document.getElementById("hashInput"),
+        linkLabelInput: document.getElementById("linkLabelInput"),
+        paramList: document.getElementById("paramList"),
+        addParamBtn: document.getElementById("addParamBtn"),
+        bulkQueryInput: document.getElementById("bulkQueryInput"),
+        importQueryBtn: document.getElementById("importQueryBtn"),
+        utmPresets: document.getElementById("utmPresets"),
+        clearUtmBtn: document.getElementById("clearUtmBtn"),
+        utmSource: document.getElementById("utmSource"),
+        utmMedium: document.getElementById("utmMedium"),
+        utmCampaign: document.getElementById("utmCampaign"),
+        utmTerm: document.getElementById("utmTerm"),
+        utmContent: document.getElementById("utmContent"),
+        charCounter: document.getElementById("charCounter"),
+        urlPreviewBox: document.getElementById("urlPreviewBox"),
+        copyMainUrlBtn: document.getElementById("copyMainUrlBtn"),
+        saveHistoryBtn: document.getElementById("saveHistoryBtn"),
+        openNewTabBtn: document.getElementById("openNewTabBtn"),
+        exportTabs: document.getElementById("exportTabs"),
+        exportSnippet: document.getElementById("exportSnippet"),
+        copyFormatBtn: document.getElementById("copyFormatBtn"),
+        qrCanvas: document.getElementById("qrCanvas"),
+        qrColorSelect: document.getElementById("qrColorSelect"),
+        downloadQrBtn: document.getElementById("downloadQrBtn"),
+        historyList: document.getElementById("historyList"),
+        clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+        toast: document.getElementById("toast")
+      };
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.toast.classList.remove("show"), 1800);
+      }
+
+      async function copyText(text) {
+        if (!text) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          showToast("Copied to clipboard");
+        } catch (_) {
+          showToast("Copy failed — select text manually");
+        }
+      }
+
+      /* ========================================================================
+         URL BUILDING, PARSING & HIGHLIGHTING
+         ======================================================================== */
+      function normalizeBaseUrl(raw) {
+        const trimmed = (raw || "").trim();
+        if (!trimmed) return "";
+        const withProto = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
+          ? trimmed
+          : `https://${trimmed}`;
+        try {
+          const url = new URL(withProto);
+          if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+          if (!url.hostname || !url.hostname.includes(".")) return "";
+          return url.toString();
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function buildAndRender() {
+        const normalized = normalizeBaseUrl(el.baseUrlInput.value);
+        if (!normalized) {
+          state.isValid = false;
+          state.currentUrl = "";
+          el.validationBadge.textContent = "Invalid URL";
+          el.validationBadge.className = "badge badge-err";
+          el.urlPreviewBox.innerHTML = `<span style="color:#fca5a5;">Enter a valid domain (e.g. example.com/page)</span>`;
+          el.charCounter.textContent = "0 chars";
+          el.exportSnippet.textContent = "—";
+          return;
+        }
+
+        const url = new URL(normalized);
+
+        // Apply enabled custom query parameters
+        state.params.forEach((p) => {
+          const k = p.key.trim();
+          if (p.enabled && k) {
+            url.searchParams.set(k, p.value);
+          }
+        });
+
+        // Apply UTM parameters
+        const utmMap = [
+          ["utm_source", el.utmSource.value.trim()],
+          ["utm_medium", el.utmMedium.value.trim()],
+          ["utm_campaign", el.utmCampaign.value.trim()],
+          ["utm_term", el.utmTerm.value.trim()],
+          ["utm_content", el.utmContent.value.trim()]
+        ];
+        utmMap.forEach(([k, v]) => {
+          if (v) url.searchParams.set(k, v);
+        });
+
+        // Apply hash fragment
+        const rawHash = el.hashInput.value.trim().replace(/^#/, "");
+        url.hash = rawHash ? `#${rawHash}` : "";
+
+        const finalUrl = url.toString();
+        state.isValid = true;
+        state.currentUrl = finalUrl;
+
+        el.validationBadge.textContent = "Valid URL";
+        el.validationBadge.className = "badge badge-ok";
+        el.charCounter.textContent = `${finalUrl.length} chars`;
+
+        // Render color-coded parts
+        const protoHtml = `<span class="url-part-proto">${escapeHtml(url.protocol)}//</span>`;
+        const hostHtml = `<span class="url-part-host">${escapeHtml(url.host)}</span>`;
+        const pathHtml = `<span class="url-part-path">${escapeHtml(url.pathname)}</span>`;
+        const searchHtml = url.search ? `<span class="url-part-query">${escapeHtml(url.search)}</span>` : "";
+        const hashHtml = url.hash ? `<span class="url-part-hash">${escapeHtml(url.hash)}</span>` : "";
+        el.urlPreviewBox.innerHTML = protoHtml + hostHtml + pathHtml + searchHtml + hashHtml;
+
+        renderExportFormat();
+        MiniQR.renderToCanvas(el.qrCanvas, finalUrl, el.qrColorSelect.value);
+      }
+
+      function renderExportFormat() {
+        if (!state.isValid || !state.currentUrl) {
+          el.exportSnippet.textContent = "—";
+          return;
+        }
+        const u = state.currentUrl;
+        const label = el.linkLabelInput.value.trim() || "Visit Link";
+
+        if (state.activeFormat === "html") {
+          el.exportSnippet.textContent = `<a href="${u}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        } else if (state.activeFormat === "markdown") {
+          el.exportSnippet.textContent = `[${label}](${u})`;
+        } else if (state.activeFormat === "encoded") {
+          el.exportSnippet.textContent = encodeURIComponent(u);
+        } else if (state.activeFormat === "base64") {
+          try {
+            el.exportSnippet.textContent = btoa(unescape(encodeURIComponent(u)));
+          } catch (_) {
+            el.exportSnippet.textContent = btoa(u);
+          }
+        }
+      }
+
+      function parseUrlIntoBuilder(rawInput) {
+        const normalized = normalizeBaseUrl(rawInput);
+        if (!normalized) {
+          showToast("Could not parse — check URL format");
+          return;
+        }
+        const parsed = new URL(normalized);
+
+        // Set base origin + pathname
+        el.baseUrlInput.value = `${parsed.origin}${parsed.pathname}`;
+        el.hashInput.value = parsed.hash.replace(/^#/, "");
+
+        // Reset UTMs and extract UTM vs custom query params
+        el.utmSource.value = "";
+        el.utmMedium.value = "";
+        el.utmCampaign.value = "";
+        el.utmTerm.value = "";
+        el.utmContent.value = "";
+
+        const nextParams = [];
+        parsed.searchParams.forEach((val, key) => {
+          if (key === "utm_source") el.utmSource.value = val;
+          else if (key === "utm_medium") el.utmMedium.value = val;
+          else if (key === "utm_campaign") el.utmCampaign.value = val;
+          else if (key === "utm_term") el.utmTerm.value = val;
+          else if (key === "utm_content") el.utmContent.value = val;
+          else {
+            nextParams.push({
+              id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              key,
+              value: val,
+              enabled: true
+            });
+          }
+        });
+
+        state.params = nextParams;
+        renderParamRows();
+        buildAndRender();
+        showToast("URL parsed into builder");
+      }
+
+      /* ========================================================================
+         QUERY PARAMETER LIST RENDERING & EVENTS
+         ======================================================================== */
+      function renderParamRows() {
+        if (state.params.length === 0) {
+          el.paramList.innerHTML = `<div class="param-empty">No custom query parameters yet. Click "+ Add Parameter" above.</div>`;
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        state.params.forEach((param, idx) => {
+          const row = document.createElement("div");
+          row.className = `param-row${param.enabled ? "" : " disabled"}`;
+          row.dataset.id = param.id;
+
+          row.innerHTML = `
+            <input type="checkbox" class="param-check" ${param.enabled ? "checked" : ""} aria-label="Toggle parameter" />
+            <input type="text" class="param-key" value="${escapeHtml(param.key)}" placeholder="key" />
+            <input type="text" class="param-val" value="${escapeHtml(param.value)}" placeholder="value" />
+            <div class="param-actions">
+              <button type="button" class="btn-sm" data-act="up" ${idx === 0 ? "disabled" : ""} title="Move Up">↑</button>
+              <button type="button" class="btn-sm" data-act="down" ${idx === state.params.length - 1 ? "disabled" : ""} title="Move Down">↓</button>
+              <button type="button" class="btn-sm btn-danger" data-act="del" title="Remove">✕</button>
+            </div>
+          `;
+          frag.appendChild(row);
+        });
+
+        el.paramList.replaceChildren(frag);
+      }
+
+      el.paramList.addEventListener("input", (e) => {
+        const row = e.target.closest(".param-row");
+        if (!row) return;
+        const param = state.params.find((p) => p.id === row.dataset.id);
+        if (!param) return;
+        if (e.target.classList.contains("param-key")) param.key = e.target.value;
+        if (e.target.classList.contains("param-val")) param.value = e.target.value;
+        buildAndRender();
+      });
+
+      el.paramList.addEventListener("change", (e) => {
+        if (!e.target.classList.contains("param-check")) return;
+        const row = e.target.closest(".param-row");
+        const param = state.params.find((p) => p.id === row.dataset.id);
+        if (!param) return;
+        param.enabled = e.target.checked;
+        row.classList.toggle("disabled", !param.enabled);
+        buildAndRender();
+      });
+
+      el.paramList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const row = btn.closest(".param-row");
+        const idx = state.params.findIndex((p) => p.id === row.dataset.id);
+        if (idx === -1) return;
+
+        const act = btn.dataset.act;
+        if (act === "del") {
+          state.params.splice(idx, 1);
+        } else if (act === "up" && idx > 0) {
+          [state.params[idx - 1], state.params[idx]] = [state.params[idx], state.params[idx - 1]];
+        } else if (act === "down" && idx < state.params.length - 1) {
+          [state.params[idx + 1], state.params[idx]] = [state.params[idx], state.params[idx + 1]];
+        }
+        renderParamRows();
+        buildAndRender();
+      });
+
+      el.addParamBtn.addEventListener("click", () => {
+        state.params.push({
+          id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          key: "",
+          value: "",
+          enabled: true
+        });
+        renderParamRows();
+        const inputs = el.paramList.querySelectorAll(".param-key");
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+
+      el.importQueryBtn.addEventListener("click", () => {
+        const raw = el.bulkQueryInput.value.trim().replace(/^\?/, "");
+        if (!raw) {
+          showToast("Paste a query string first");
+          return;
+        }
+        const sp = new URLSearchParams(raw);
+        let added = 0;
+        sp.forEach((val, key) => {
+          if (key) {
+            state.params.push({
+              id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              key,
+              value: val,
+              enabled: true
+            });
+            added++;
+          }
+        });
+        el.bulkQueryInput.value = "";
+        renderParamRows();
+        buildAndRender();
+        showToast(`Appended ${added} parameter${added === 1 ? "" : "s"}`);
+      });
+
+      /* ========================================================================
+         UTM PRESETS & TOP ACTIONS
+         ======================================================================== */
+      el.utmPresets.addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-preset]");
+        if (!pill) return;
+        const preset = UTM_PRESETS[pill.dataset.preset];
+        if (!preset) return;
+        el.utmSource.value = preset.source;
+        el.utmMedium.value = preset.medium;
+        el.utmCampaign.value = preset.campaign;
+        el.utmTerm.value = preset.term;
+        el.utmContent.value = preset.content;
+        buildAndRender();
+        showToast(`Applied ${pill.textContent} UTM preset`);
+      });
+
+      el.clearUtmBtn.addEventListener("click", () => {
+        el.utmSource.value = "";
+        el.utmMedium.value = "";
+        el.utmCampaign.value = "";
+        el.utmTerm.value = "";
+        el.utmContent.value = "";
+        buildAndRender();
+        showToast("Cleared UTM fields");
+      });
+
+      el.toggleParseBtn.addEventListener("click", () => {
+        el.parseDrawer.classList.toggle("open");
+        if (el.parseDrawer.classList.contains("open")) {
+          el.parseInput.focus();
+        }
+      });
+
+      el.applyParseBtn.addEventListener("click", () => {
+        parseUrlIntoBuilder(el.parseInput.value);
+      });
+
+      el.sampleUrlBtn.addEventListener("click", () => {
+        parseUrlIntoBuilder(
+          "https://launch.linkforge.dev/v2/release?utm_source=twitter&utm_medium=social&utm_campaign=v2_launch&ref=demo&theme=dark#features"
+        );
+        el.linkLabelInput.value = "LinkForge v2 Launch";
+        renderExportFormat();
+      });
+
+      el.resetBuilderBtn.addEventListener("click", () => {
+        el.baseUrlInput.value = "https://example.com";
+        el.hashInput.value = "";
+        el.linkLabelInput.value = "";
+        el.parseInput.value = "";
+        el.utmSource.value = "";
+        el.utmMedium.value = "";
+        el.utmCampaign.value = "";
+        el.utmTerm.value = "";
+        el.utmContent.value = "";
+        state.params = [];
+        renderParamRows();
+        buildAndRender();
+        showToast("Builder reset");
+      });
+
+      /* ========================================================================
+         LIVE INPUT LISTENERS, EXPORTS & QR DOWNLOAD
+         ======================================================================== */
+      [
+        el.baseUrlInput,
+        el.hashInput,
+        el.linkLabelInput,
+        el.utmSource,
+        el.utmMedium,
+        el.utmCampaign,
+        el.utmTerm,
+        el.utmContent
+      ].forEach((input) => input.addEventListener("input", buildAndRender));
+
+      el.qrColorSelect.addEventListener("change", buildAndRender);
+
+      el.exportTabs.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-format]");
+        if (!tab) return;
+        state.activeFormat = tab.dataset.format;
+        el.exportTabs.querySelectorAll(".export-tab").forEach((t) => {
+          t.classList.toggle("active", t === tab);
+        });
+        renderExportFormat();
+      });
+
+      el.copyMainUrlBtn.addEventListener("click", () => {
+        if (!state.isValid) return showToast("Fix invalid URL first");
+        copyText(state.currentUrl);
+      });
+
+      el.copyFormatBtn.addEventListener("click", () => {
+        if (!state.isValid) return showToast("Fix invalid URL first");
+        copyText(el.exportSnippet.textContent);
+      });
+
+      el.openNewTabBtn.addEventListener("click", () => {
+        if (!state.isValid) return showToast("Fix invalid URL first");
+        window.open(state.currentUrl, "_blank", "noopener,noreferrer");
+      });
+
+      el.downloadQrBtn.addEventListener("click", () => {
+        if (!state.isValid) return showToast("Fix invalid URL first");
+        const link = document.createElement("a");
+        link.download = "linkforge-qr.png";
+        link.href = el.qrCanvas.toDataURL("image/png");
+        link.click();
+        showToast("Downloaded QR PNG");
+      });
+
+      /* ========================================================================
+         LOCALSTORAGE HISTORY MANAGEMENT
+         ======================================================================== */
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          state.history = raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          state.history = [];
+        }
+      }
+
+      function persistHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        } catch (_) {}
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyList.innerHTML = `<div class="param-empty">No saved links yet. Click "Save to History" above.</div>`;
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        state.history.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "history-item";
+          div.dataset.id = item.id;
+          div.innerHTML = `
+            <div class="history-top">
+              <span class="history-label">${escapeHtml(item.label || "Untitled Link")}</span>
+              <span class="history-time">${escapeHtml(item.createdAt)}</span>
+            </div>
+            <div class="history-url">${escapeHtml(item.url)}</div>
+            <div class="history-actions">
+              <button type="button" class="btn-sm" data-hact="copy">Copy</button>
+              <button type="button" class="btn-sm" data-hact="load">Load into Editor</button>
+              <button type="button" class="btn-sm" data-hact="open">Open</button>
+              <button type="button" class="btn-sm btn-danger" data-hact="del">Delete</button>
+            </div>
+          `;
+          frag.appendChild(div);
+        });
+        el.historyList.replaceChildren(frag);
+      }
+
+      el.saveHistoryBtn.addEventListener("click", () => {
+        if (!state.isValid) return showToast("Fix invalid URL first");
+        const label = el.linkLabelInput.value.trim() || new URL(state.currentUrl).hostname;
+        const now = new Date();
+        const createdAt = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+        state.history.unshift({
+          id: `h_${Date.now()}`,
+          label,
+          url: state.currentUrl,
+          createdAt
+        });
+        state.history = state.history.slice(0, 25);
+        persistHistory();
+        renderHistory();
+        showToast("Saved link to history");
+      });
+
+      el.historyList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-hact]");
+        if (!btn) return;
+        const card = btn.closest(".history-item");
+        const idx = state.history.findIndex((h) => h.id === card.dataset.id);
+        if (idx === -1) return;
+        const item = state.history[idx];
+        const act = btn.dataset.hact;
+
+        if (act === "copy") {
+          copyText(item.url);
+        } else if (act === "load") {
+          el.linkLabelInput.value = item.label || "";
+          parseUrlIntoBuilder(item.url);
+        } else if (act === "open") {
+          window.open(item.url, "_blank", "noopener,noreferrer");
+        } else if (act === "del") {
+          state.history.splice(idx, 1);
+          persistHistory();
+          renderHistory();
+          showToast("Deleted from history");
+        }
+      });
+
+      el.clearHistoryBtn.addEventListener("click", () => {
+        state.history = [];
+        persistHistory();
+        renderHistory();
+        showToast("History cleared");
+      });
+
+      // Initial render
+      loadHistory();
+      renderParamRows();
+      renderHistory();
+      buildAndRender();
+    })();
+  </script>
+</body>
+</html>
